@@ -1,0 +1,20 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# éviter caches inutiles
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# copier requirements et installer
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# copier le code du trainer
+COPY notebooks/model_trainer.py .
+
+# Créer les dossiers nécessaires
+RUN mkdir -p /app/Data /app/models
+
+# Vérifier que les dossiers sont bien créés et attendre que le modèle soit sauvegardé
+CMD ["python", "model_trainer.py"]

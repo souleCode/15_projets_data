@@ -1,0 +1,55 @@
+services:
+  trainer:
+    build:
+      context: .
+      dockerfile: notebooks/Dockerfile.trainer
+    volumes:
+      - ./Data:/app/Data
+      - model_data:/app/models # Volume partagé pour les modèles
+    container_name: ml_trainer
+
+  api:
+    build:
+      context: .
+      dockerfile: apis/Dockerfile.api
+    container_name: ml_api
+    depends_on:
+      trainer:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    volumes:
+      - model_data:/app/models # Même volume que trainer
+    environment:
+      - MODEL_PATH=/app/models/pipeline_v1.joblib
+    restart: always
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile.streamlit
+    container_name: ml_dashboard
+    depends_on:
+      - api
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./Data:/app/Data # Accès aux données pour l'analyse
+    environment:
+      - API_BASE_URL=http://api:8000
+    restart: always
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8501/_stcore/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  model_data:

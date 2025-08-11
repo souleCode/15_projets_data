@@ -1,0 +1,32 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# éviter caches inutiles
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Installer curl pour le healthcheck
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
+# copier requirements et installer
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# copier le code source
+COPY apis/api.py .
+
+# si tu veux inclure d'autres modules ou utilitaires:
+COPY notebooks/model_trainer.py ./
+
+# Créer le dossier models (sera remplacé par le volume)
+RUN mkdir -p /app/models
+
+# Variables d'environnement
+ENV MODEL_PATH=/app/models/pipeline_v1.joblib
+
+# Expose le port pour uvicorn
+EXPOSE 8000
+
+# Entrypoint par défaut : lance l'API
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
